@@ -23,4 +23,9 @@ test('rejects invalid fields, fee steps, empty reasons and unchanged proposals',
 test('saved fee has an independent readback and a source-bound preview',async()=>{const t=setup(),r=await t.service.submit(await prepared(t),'Bearer '+env.LAB_ACCESS_KEY);assert.equal(r.body.state,'saved');assert.equal(r.body.readbackVerified,true);assert.equal((await t.service.read('ML-001')).body.record.upgrade_fee_usd,500);assert.equal(t.writeCount(),1);});
 test('stale revisions and changed source facts cannot overwrite quietly',async()=>{const t=setup(),p=await prepared(t);t.change();assert.equal((await t.service.submit(p,'Bearer '+env.LAB_ACCESS_KEY)).status,409);const u=setup(),q=await prepared(u);u.changeData();assert.equal((await u.service.submit(q,'Bearer '+env.LAB_ACCESS_KEY)).status,409);assert.equal(u.writeCount(),0);});
 test('unknown write outcome does not retry the database',async()=>{let calls=0;const t=setup({store:{read:async()=>({departure_id:'ML-001',upgrade_fee_usd:450,revision:1}),save:async()=>{calls++;throw Error('network');}}});const r=await t.service.submit(await prepared(t),'Bearer '+env.LAB_ACCESS_KEY);assert.equal(r.body.state,'unknown');assert.equal(calls,1);});
-
+test('a committed receipt with stale readback remains explicitly unverified',async()=>{
+  let writes=0;
+  const t=setup({store:{read:async()=>({departure_id:'ML-001',upgrade_fee_usd:450,revision:1}),save:async p=>{writes++;return {state:'saved',record:{departure_id:'ML-001',upgrade_fee_usd:500,revision:2},receipt:{request_id:p.p_request_id,new_revision:2}};}}});
+  const r=await t.service.submit(await prepared(t),'Bearer '+env.LAB_ACCESS_KEY);
+  assert.equal(r.status,200);assert.equal(r.body.readbackVerified,false);assert.match(r.body.message,/separate read/);assert.equal(writes,1);
+});
