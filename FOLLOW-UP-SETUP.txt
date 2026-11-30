@@ -1,0 +1,36 @@
+Mint follow-up setup — classroom prototype
+
+The overview and departure detail now offer Draft a task and Draft a technical
+issue. Drafts preserve the route/date/cutoff, all-channel totals, selected
+departure and synthetic-data declaration. They show the exact provider payload.
+Only an explicitly reviewed and confirmed request can create an external object.
+
+Server-only Vercel Production settings, entered directly by the account owner:
+GITHUB_ISSUES_TOKEN: fine-grained, only ayperr/ie-apps-action-lab, Issues read/write.
+Metadata read is automatic. Contents or Pull requests write is unnecessary.
+https://docs.github.com/en/rest/issues/issues#create-an-issue
+
+TRELLO_API_KEY, TRELLO_TOKEN, TRELLO_LIST_ID: only an authorized practice destination.
+Review the token's board access and expiry before granting it. The list is read
+independently with its board name before confirmation. This app connection is
+separate from the administratively unavailable ChatGPT Trello plugin; obtain
+authorization for the app connection rather than changing workspace restrictions.
+https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/
+
+Existing SUPABASE_SECRET_KEY and LAB_ACCESS_KEY remain server-side. No secret
+is included in this file, source, browser storage, screenshots or course notes.
+After changing environment settings, redeploy the existing Mint project.
+
+The request ledger is service-only with RLS and no browser policy. A UUID is
+reserved before the one provider create call; replaying it cannot create twice,
+including across function restarts. Unknown outcomes stop for history/destination
+inspection. Independent reads compare exact content and destination. Creation
+does not establish assignment, resolution, delivery or a code correction.
+
+Use the existing Lab access phrase field for the protected action session.
+The browser remembers only the last follow-up request ID/provider for recovery.
+No new card or issue has been created merely to check this implementation.
+
+Transport helpers adapted from the instructor's MIT-licensed action lab:
+https://github.com/josncmar/ie-apps-action-lab/tree/main/reference
+Full reference license is retained in reference/LICENSE.

@@ -60,4 +60,7 @@ main{max-width:1368px;padding:38px 36px 28px}.page-heading{margin-bottom:28px}.e
 #policy-dialog p{line-height:1.6;margin:16px 0}
 .saved-policy{margin-top:24px}
 .saved-policy .email-field{margin:18px 0}
-
+#follow-up-dialog{width:min(760px,calc(100vw - 32px));max-height:90dvh;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:24px;color:var(--navy);background:white}
+#follow-up-dialog::backdrop{background:#071d3b88}
+#follow-up-exact-body{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Arial,sans-serif;background:#f6f8fb;padding:14px}
+#follow-up-status{line-height:1.6;overflow-wrap:anywhere}
