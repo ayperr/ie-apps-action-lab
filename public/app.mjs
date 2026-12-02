@@ -3,6 +3,7 @@ import {createWorlds,evaluate,SEED} from './model.mjs';
 import {createEmailActions} from './email-actions.mjs';
 import {createPolicyActions} from './policy-actions.mjs';
 import {createFollowUpActions} from './follow-up-actions.mjs';
+import {createAiActions} from './ai-actions.mjs';
 
 const root=document.querySelector('#view'),message=document.querySelector('#global-message');
 let data=null,loadTime=null,loading=false;
@@ -18,6 +19,7 @@ function readState(){const p=new URLSearchParams(location.search),s={...DEFAULTS
 let state=readState();
 const emailActions=createEmailActions({getContext:()=>({data,state}),navigate});
 const followUpActions=createFollowUpActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
+const aiActions=createAiActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
 const policyActions=createPolicyActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders,setPolicy:(id,price,{resetAssumptions=false}={})=>{
   const f=data.flights.find(f=>f.id===id);if(!f)return;
   const p=policies.get(id)||{};
@@ -168,6 +170,7 @@ function render({preserveFilters=false}={}){
     if(state.view==='detail'&&document.querySelector('#scenario-form')){
       runScenario();root.insertAdjacentHTML('beforeend',policyActions.panel());policyActions.mount();
     }
+    if(state.view==='overview'&&cohort(data,state).length){root.insertAdjacentHTML('beforeend',aiActions.panel());aiActions.mount();}
     if(['overview','detail'].includes(state.view)){root.insertAdjacentHTML('beforeend',followUpActions.panel());followUpActions.mount();}
   }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.')+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
 }
