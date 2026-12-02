@@ -67,3 +67,5 @@ main{max-width:1368px;padding:38px 36px 28px}.page-heading{margin-bottom:28px}.e
 
 .mint-ai h3{font-size:1rem;margin:1.2rem 0 .7rem}.mint-ai details{border-top:1px solid var(--border,#dfe5ec);margin-top:1.2rem;padding-top:1rem}.mint-ai input:not([type=checkbox]){width:100%;max-width:620px;display:block;margin:.5rem 0;padding:.7rem;border:1px solid #687b8d;border-radius:4px;font:inherit}.mint-ai pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f5f7fa;padding:1rem;max-height:360px;overflow:auto}.ai-explain,.ai-proposal{border-left:3px solid #0000aa;padding-left:1rem}.ai-chat-log{max-height:520px;overflow:auto}.ai-chat-log p{padding:.6rem 0;border-bottom:1px solid #e5ebf0}.mint-ai button{margin:.3rem .3rem .3rem 0}.mint-ai p{line-height:1.6}.mint-ai #ai-status{font-weight:600;color:#003876}
 
+
+.ai-explain{display:flow-root}.ai-scope{font-size:.9rem;color:var(--muted,#465b71);margin:.5rem 0}.ai-explain h3{margin-top:.5rem}
