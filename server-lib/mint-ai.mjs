@@ -17,7 +17,7 @@ const sentence=s=>typeof s==='string'&&s.trim().length>=8&&s.length<=400&&!/[\d<
 export function aiFacts(data,scope){
  const finding=mintFinding(data,scope),facts=[];
  const routes=[finding.scope.route==='all'?'all':finding.scope.route,...(finding.scope.route==='all'?data.routes.map(r=>r.id):[])];
- for(const route of routes){const m=metrics(data,{...DEFAULTS,...finding.scope,route}),label=route==='all'?'All selected routes':route;
+ for(const route of routes){const m=metrics(data,{...DEFAULTS,...finding.scope,route}),label=route==='all'?'All selected routes':route;if(!m.flights.length)continue;
   const values={revenue:m.revenue,average:m.average,utilization:m.utilization,remaining:m.remaining,pickup:m.pickup};
   for(const k of fields){let display=k==='revenue'?`${label}: booked Mint revenue ${money(m.revenue)}`:k==='average'?`${label}: average booked fare ${money(m.average)} per passenger`:k==='utilization'?`${label}: booked seat utilization ${m.utilization===null?'unavailable':m.utilization.toFixed(2)+'%'} (${m.bookedAll}/${m.capacity} seats)`:k==='remaining'?`${label}: ${m.remaining} remaining Mint seats`:`${label}: seven-day booking pickup ${m.pickup} passengers, versus ${m.priorPickup===null?'unavailable prior window':m.priorPickup+' in the prior seven days'}`;
    facts.push({id:route+':'+k,route,k,value:values[k],...(k==='pickup'?{prior:m.priorPickup}:{}),display});}
