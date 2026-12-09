@@ -1,5 +1,5 @@
 {
   "framework": null,
   "outputDirectory": "public",
-  "headers": [{"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}]}]
+  "headers": [{"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}]}, {"source":"/mint-review-guide.md","headers":[{"key":"Cache-Control","value":"no-store"}]}]
 }

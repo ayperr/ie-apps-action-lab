@@ -6,6 +6,7 @@ import {createFollowUpActions} from './follow-up-actions.mjs';
 import {createAiActions} from './ai-actions.mjs';
 import {dataProfile} from './data-profile.mjs';
 import {createWorkflowActions} from './workflow-actions.mjs';
+import {createReviewActions} from './review-actions.mjs';
 
 const root=document.querySelector('#view'),message=document.querySelector('#global-message');
 let data=null,loadTime=null,loading=false;
@@ -17,12 +18,13 @@ const number=(v,d=0)=>v===null?'N/A':new Intl.NumberFormat('en-US',{maximumFract
 const percent=v=>v===null?'N/A':number(v,2)+'%';
 const shortDate=date=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
 const fullDate=date=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
-function readState(){const p=new URLSearchParams(location.search),s={...DEFAULTS,booking:''};for(const k of Object.keys(s))if(p.has(k))s[k]=p.get(k);if(!validViews.includes(s.view))s.view='overview';return s;}
+function readState(){const p=new URLSearchParams(location.search),s={...DEFAULTS,booking:'',assessment:''};for(const k of Object.keys(s))if(p.has(k))s[k]=p.get(k);if(!validViews.includes(s.view))s.view='overview';return s;}
 let state=readState();
 const emailActions=createEmailActions({getContext:()=>({data,state}),navigate});
 const followUpActions=createFollowUpActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
 const aiActions=createAiActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
 const workflowActions=createWorkflowActions({getHeaders:emailActions.getHeaders});
+const reviewActions=createReviewActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders,navigate});
 const policyActions=createPolicyActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders,setPolicy:(id,price,{resetAssumptions=false}={})=>{
   const f=data.flights.find(f=>f.id===id);if(!f)return;
   const p=policies.get(id)||{};
@@ -33,6 +35,7 @@ const policyActions=createPolicyActions({getContext:()=>({data,state}),getHeader
   runScenario();
 }});
 function navigate(changes,{replace=false,focusId=null,preserveFilters=false}={}){
+  if(changes.view&&changes.view!=='workflow')changes.assessment='';
   if(['route','from','to','asof','channel','q','sort'].some(k=>k in changes)&&!('page' in changes))changes.page='1';
   state={...state,...changes};const p=new URLSearchParams();for(const [k,v] of Object.entries(state))if(v!==''&&v!==DEFAULTS[k])p.set(k,v);
   history[replace?'replaceState':'pushState']({},'',location.pathname+(p.size?'?'+p.toString():''));
@@ -182,7 +185,7 @@ function render({preserveFilters=false}={}){
     }
     if(state.view==='overview'&&cohort(data,state).length){root.insertAdjacentHTML('beforeend',aiActions.panel());aiActions.mount();}
     if(['overview','detail'].includes(state.view)){root.insertAdjacentHTML('beforeend',followUpActions.panel());followUpActions.mount();}
-    if(state.view==='workflow'){document.title='Workflow · JetBlue Mint Revenue Lab';workflowActions.mount();}
+    if(state.view==='workflow'){document.title='Workflow · JetBlue Mint Revenue Lab';workflowActions.mount();root.insertAdjacentHTML('beforeend',reviewActions.panel());reviewActions.mount();}
   }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.')+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
 }
 function runScenario(){
