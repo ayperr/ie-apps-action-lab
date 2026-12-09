@@ -1,7 +1,7 @@
 # Mint inventory review guide
 
-Guide-Version: v1
-Required-Fields: flight_id, route, departure, as_of
+Guide-Version: v2
+Required-Fields: flight_id, route, departure, as_of, review_reason
 
 This is a synthetic classroom completeness check, not a JetBlue operating rule or a pricing recommendation.
 

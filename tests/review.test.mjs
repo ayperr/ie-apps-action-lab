@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {parseGuide,reviewSelection,validateAssessment,REVIEW_OWNER} from '../server-lib/review-contract.mjs';
 import {createReviewService} from '../server-lib/mint-review.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('./fixtures/foundation.json',import.meta.url)));
-const v1=fs.readFileSync(new URL('../public/mint-review-guide.md',import.meta.url),'utf8');
+const v1=fs.readFileSync(new URL('./fixtures/review-guide-v1.md',import.meta.url),'utf8');
 const v2=v1.replace('Guide-Version: v1','Guide-Version: v2').replace('Required-Fields: flight_id, route, departure, as_of','Required-Fields: flight_id, route, departure, as_of, review_reason');
 const env={LAB_ACCESS_KEY:'a'.repeat(40),N8N_WEBHOOK_SECRET:'b'.repeat(40),N8N_WEBHOOK_URL:'https://mint-revenue-lab.app.n8n.cloud/webhook/test-only'};
 const auth={labHeader:'Bearer '+env.LAB_ACCESS_KEY},requestId='23c1b314-9f5a-4cfb-9b75-a0bc119ef599',savedId='1403a283-3d5b-4f71-81c0-10388cba7586';
