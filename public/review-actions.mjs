@@ -21,7 +21,7 @@ export function createReviewActions({getContext,getHeaders,navigate}){
     select.addEventListener('change',changed);reason.addEventListener('input',changed);
     async function run(fn){if(busy)return;busy=true;buttons.forEach(b=>b.disabled=true);select.disabled=true;reason.disabled=true;try{await fn();}catch(error){if(status.isConnected)status.textContent=(error.name==='TimeoutError'?'The request timed out. Inspect n8n before another attempt.':error.message)+(error.requestId?' Request ID: '+error.requestId:'');}finally{busy=false;if(status.isConnected){buttons.forEach(b=>b.disabled=false);select.disabled=false;reason.disabled=false;}}}
     async function assess(persist){const selection=current();await run(async()=>{
-      status.textContent=persist?'Assessing and waiting for a confirmed saved ID…':'Reading the guide and checking this selection…';
+      lastCheck=null;showCheck(null);status.textContent=persist?'Assessing and waiting for a confirmed saved ID…':'Reading the guide and checking this selection…';
       const result=await request({operation:'assess',sourceRecordId:select.value,reviewReason:reason.value,persist});
       if(version!==generation||!status.isConnected||selection!==current())return;
       if(persist){navigate({view:'workflow',assessment:result.id});return;}

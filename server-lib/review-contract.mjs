@@ -4,6 +4,7 @@ export const REVIEW_OWNER='mint-classroom-owner';
 export const uuid=/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 const allowedFields=['flight_id','route','departure','as_of','review_reason'];
 export const fingerprint=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+export const fieldMention=(question,field)=>question.toLowerCase().replace(/[_ -]+/g,' ').includes(field.toLowerCase().replace(/[_ -]+/g,' '));
 export function parseGuide(text){
   if(typeof text!=='string'||text.length>10000)throw Error('Guide unavailable');
   const version=/^Guide-Version: (v\d+)\s*$/m.exec(text)?.[1];
@@ -24,6 +25,6 @@ export function validateAssessment(value,selection,guide){
   const expected=missing?'needs_info':'ready';
   if(value.status!==expected||value.ruleId!=='R1'||typeof value.reason!=='string'||value.reason.trim().length<8||value.reason.length>600||typeof value.question!=='string'||value.question.length>300)throw Error('Assessment disagrees with guide');
   if(value.supportingField!==(missing||'flight_id')||value.supportingValue!==String(missing?'':selection.flight_id))throw Error('Assessment evidence does not match selection');
-  if(missing?(!value.question.includes(missing)||!value.question.trim().endsWith('?')):value.question!=='')throw Error('Invalid follow-up question');
+  if(missing?(!fieldMention(value.question,missing)||!value.question.trim().endsWith('?')):value.question!=='')throw Error('Invalid follow-up question');
   return {...value,reason:value.reason.trim()};
 }

@@ -36,7 +36,7 @@
           },
           "conditions": [
             {
-              "id": "3bfc5fd6-e1f6-42f5-830a-2bb9a652d1b0",
+              "id": "4717adba-6481-4307-abad-be03c84fe857",
               "leftValue": "={{ $json.body.operation }}",
               "rightValue": "hello",
               "operator": {
@@ -49,7 +49,7 @@
         },
         "options": {}
       },
-      "id": "d4c5d6b7-710e-4a61-b0fa-c7658c68e38f"
+      "id": "4ad44f92-c029-4339-847e-9d9cc2b420f3"
     },
     {
       "parameters": {
@@ -116,7 +116,7 @@
           "enableStreaming": false
         }
       },
-      "id": "aae2bffb-cc95-4cf4-a680-1591aadb7907"
+      "id": "6c204ca9-66c3-4bfd-830a-047c052712c4"
     },
     {
       "name": "Read_Mint_review_guide",
@@ -139,7 +139,7 @@
           }
         }
       },
-      "id": "7c36bd67-3bf0-4684-8035-5674232dc6a7"
+      "id": "344acbd3-f523-4faf-bbbe-e91cb2e07628"
     },
     {
       "name": "Structured assessment",
@@ -153,7 +153,7 @@
         "schemaType": "manual",
         "inputSchema": "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ready\",\"needs_info\",\"unavailable\"]},\"ruleId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"supportingField\":{\"type\":\"string\"},\"supportingValue\":{\"type\":\"string\"},\"question\":{\"type\":\"string\"}},\"required\":[\"status\",\"ruleId\",\"reason\",\"supportingField\",\"supportingValue\",\"question\"],\"additionalProperties\":false}"
       },
-      "id": "f02095d9-8187-48f3-8c9e-4db3fe8da393"
+      "id": "adee8bd8-5950-4e33-b1e8-59f01b97e8b1"
     },
     {
       "name": "Verify actual guide read",
@@ -164,9 +164,9 @@
         80
       ],
       "parameters": {
-        "jsCode": "const body=$('Mint webhook').first().json.body;\nconst steps=$json.intermediateSteps;\nif(!Array.isArray(steps)) throw new Error('No actual guide tool read was recorded.');\nconst step=steps.find(s=>s.action?.tool==='Read_Mint_review_guide');\nif(!step) throw new Error('The guide must be read on every run.');\nfunction strings(value,depth=0){if(depth>8)return [];if(typeof value==='string'){try{const parsed=JSON.parse(value);if(parsed!==value)return strings(parsed,depth+1);}catch{}return [value];}if(value&&typeof value==='object')return Object.values(value).flatMap(v=>strings(v,depth+1));return [];}\nconst guideText=strings(step.observation).find(t=>t.includes('Guide-Version:')&&t.includes('Required-Fields:')&&t.includes('## R1')&&t.includes('## R2'));\nif(!guideText) throw new Error('The guide could not be read. Assessment unavailable.');\nconst version=/Guide-Version: (v\\d+)/.exec(guideText)?.[1];\nconst fieldLine=/Required-Fields: ([a-z_, ]+)/.exec(guideText)?.[1];\nif(!version||!fieldLine)throw new Error('Unsupported guide.');\nconst fields=fieldLine.split(',').map(s=>s.trim()),s=body.selection;\nif(!s||fields.some(f=>!['flight_id','route','departure','as_of','review_reason'].includes(f)))throw new Error('Invalid selection or rule fields.');\nconst missing=fields.find(f=>s[f]===null||s[f]===undefined||String(s[f]).trim()==='');\nconst a=typeof $json.output==='string'?JSON.parse($json.output):$json.output;\nif(!a||a.status!==(missing?'needs_info':'ready')||a.ruleId!=='R1'||a.supportingField!==(missing||'flight_id')||a.supportingValue!==String(missing?'':s.flight_id)||typeof a.reason!=='string'||a.reason.length<8||a.reason.length>600||typeof a.question!=='string'||a.question.length>300||(missing?(!a.question.includes(missing)||!a.question.endsWith('?')):a.question!==''))throw new Error('Agent result did not match the actual guide and selection.');\nreturn [{json:{assessment:a,guideText,guideVersion:version,requestId:body.requestId,executionId:$execution.id}}];"
+        "jsCode": "const body=$('Mint webhook').first().json.body;\nconst steps=$json.intermediateSteps;\nif(!Array.isArray(steps)) throw new Error('No actual guide tool read was recorded.');\nconst step=steps.find(s=>s.action?.tool==='Read_Mint_review_guide');\nif(!step) throw new Error('The guide must be read on every run.');\nfunction strings(value,depth=0){if(depth>8)return [];if(typeof value==='string'){try{const parsed=JSON.parse(value);if(parsed!==value)return strings(parsed,depth+1);}catch{}return [value];}if(value&&typeof value==='object')return Object.values(value).flatMap(v=>strings(v,depth+1));return [];}\nconst guideText=strings(step.observation).find(t=>t.includes('Guide-Version:')&&t.includes('Required-Fields:')&&t.includes('## R1')&&t.includes('## R2'));\nif(!guideText) throw new Error('The guide could not be read. Assessment unavailable.');\nconst version=/Guide-Version: (v\\d+)/.exec(guideText)?.[1];\nconst fieldLine=/Required-Fields: ([a-z_, ]+)/.exec(guideText)?.[1];\nif(!version||!fieldLine)throw new Error('Unsupported guide.');\nconst fields=fieldLine.split(',').map(s=>s.trim()),s=body.selection;\nif(!s||fields.some(f=>!['flight_id','route','departure','as_of','review_reason'].includes(f)))throw new Error('Invalid selection or rule fields.');\nconst missing=fields.find(f=>s[f]===null||s[f]===undefined||String(s[f]).trim()==='');\nconst a=typeof $json.output==='string'?JSON.parse($json.output):$json.output;\nif(!a||a.status!==(missing?'needs_info':'ready')||a.ruleId!=='R1'||a.supportingField!==(missing||'flight_id')||a.supportingValue!==String(missing?'':s.flight_id)||typeof a.reason!=='string'||a.reason.length<8||a.reason.length>600||typeof a.question!=='string'||a.question.length>300||(missing?(!a.question.toLowerCase().replace(/[_ -]+/g,' ').includes(missing.toLowerCase().replace(/[_ -]+/g,' '))||!a.question.endsWith('?')):a.question!==''))throw new Error('Agent result did not match the actual guide and selection.');\nreturn [{json:{assessment:a,guideText,guideVersion:version,requestId:body.requestId,executionId:$execution.id}}];"
       },
-      "id": "1b9c6a71-bbe8-4e8e-a39c-df2c4f727d6c"
+      "id": "6270b03c-0ed0-4cd1-97a1-2db137e8ddfa"
     },
     {
       "name": "Save requested",
@@ -186,7 +186,7 @@
           },
           "conditions": [
             {
-              "id": "e4f2bab9-7e35-4be3-b323-df689d6d31ea",
+              "id": "abd73157-547d-43b0-9b49-b049cc40267f",
               "leftValue": "={{ $('Mint webhook').first().json.body.persist }}",
               "rightValue": true,
               "operator": {
@@ -200,7 +200,7 @@
         },
         "options": {}
       },
-      "id": "1443ef37-e4cb-4866-bfb6-fadb050ef8c0"
+      "id": "6db3c0a4-3da3-456b-86a5-e804e79999f6"
     },
     {
       "name": "Return guide check",
@@ -215,7 +215,7 @@
         "responseBody": "={{ { assessment:$json.assessment, guideText:$json.guideText, requestId:$json.requestId, executionId:$execution.id } }}",
         "options": {}
       },
-      "id": "e36bda94-84a0-473b-a2bf-0b520c10ec82"
+      "id": "e9f79084-36c5-4419-b67a-c45af7c12951"
     },
     {
       "name": "Route assessment status",
@@ -238,7 +238,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "d2bcd723-3710-445c-bc88-77c9117d4cdb",
+                    "id": "622a1457-ff36-4a69-841d-160980b5b61e",
                     "leftValue": "={{ $json.assessment.status }}",
                     "rightValue": "ready",
                     "operator": {
@@ -262,7 +262,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "573182a3-45a1-457b-812e-dfe70ea83cd4",
+                    "id": "9692c9b7-8409-4f91-968e-aa26b432807b",
                     "leftValue": "={{ $json.assessment.status }}",
                     "rightValue": "needs_info",
                     "operator": {
@@ -282,7 +282,7 @@
           "fallbackOutput": "extra"
         }
       },
-      "id": "3dcd9c8b-8491-4762-bf30-fe2fc9d97a62"
+      "id": "b692395b-dab8-48ee-b66e-b71371a93ee9"
     },
     {
       "name": "Build final record",
@@ -295,7 +295,7 @@
       "parameters": {
         "jsCode": "const body=$('Mint webhook').first().json.body;\nreturn [{json:{operation:'store',requestId:body.requestId,sourceRecordId:body.selection.flight_id,reviewReason:body.selection.review_reason,assessment:$json.assessment,guideText:$json.guideText,executionId:$execution.id,recordKind:'final'}}];"
       },
-      "id": "cf751d9a-c2b5-4603-b61f-0ce7dcd07193"
+      "id": "a7309386-65b1-439d-828b-f494a9aba5ac"
     },
     {
       "name": "Build draft and question",
@@ -308,7 +308,7 @@
       "parameters": {
         "jsCode": "const body=$('Mint webhook').first().json.body;\nreturn [{json:{operation:'store',requestId:body.requestId,sourceRecordId:body.selection.flight_id,reviewReason:body.selection.review_reason,assessment:$json.assessment,guideText:$json.guideText,executionId:$execution.id,recordKind:'draft'}}];"
       },
-      "id": "ff4dc547-0f3c-4294-8d9a-f8261f3b0159"
+      "id": "2291e52e-4428-4ec0-a3ba-798cb57cebee"
     },
     {
       "name": "Save ready result",
@@ -335,7 +335,7 @@
           }
         }
       },
-      "id": "1e549f9b-edee-4c92-abfa-5e3f1e94c37c",
+      "id": "a569f7e2-0ba7-423b-ba9c-35de0bcc2fdd",
       "retryOnFail": false
     },
     {
@@ -363,7 +363,7 @@
           }
         }
       },
-      "id": "edcf09da-72e1-4570-9376-780cb1af52b7",
+      "id": "3b802c13-ed7d-4388-9ec4-5d22af6aa9a6",
       "retryOnFail": false
     },
     {
@@ -379,7 +379,7 @@
         "responseBody": "={{ { id:$json.id, requestId:$json.requestId, executionId:$json.executionId } }}",
         "options": {}
       },
-      "id": "65fa859d-230e-49f0-ba7a-d3a9dc9c39f0"
+      "id": "6b92dd5b-5b15-4ea8-8f5f-02b8b5c81d3e"
     }
   ],
   "connections": {

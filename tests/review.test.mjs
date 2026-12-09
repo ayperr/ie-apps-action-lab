@@ -15,6 +15,8 @@ test('only the guide changes the same record from ready to needs_info; valid zer
   const selection=reviewSelection(data,'ML-001','');assert.equal(selection.as_of,'2026-11-10');
   assert.deepEqual(validateAssessment(ready,selection,parseGuide(v1)),ready);
   assert.deepEqual(validateAssessment(incomplete,selection,parseGuide(v2)),incomplete);
+  assert.equal(validateAssessment({...incomplete,question:'What is the review reason for flight ML-001?'},selection,parseGuide(v2)).status,'needs_info');
+  assert.throws(()=>validateAssessment({...incomplete,question:'What is the route?'},selection,parseGuide(v2)));
   assert.throws(()=>validateAssessment(ready,selection,parseGuide(v2)));
   assert.equal(validateAssessment(ready,{...selection,review_reason:0},parseGuide(v2)).status,'ready');
   assert.throws(()=>parseGuide(v1.replace('flight_id, route','unknown_field, route')));
