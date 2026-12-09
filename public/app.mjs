@@ -5,11 +5,12 @@ import {createPolicyActions} from './policy-actions.mjs';
 import {createFollowUpActions} from './follow-up-actions.mjs';
 import {createAiActions} from './ai-actions.mjs';
 import {dataProfile} from './data-profile.mjs';
+import {createWorkflowActions} from './workflow-actions.mjs';
 
 const root=document.querySelector('#view'),message=document.querySelector('#global-message');
 let data=null,loadTime=null,loading=false;
 const policies=new Map();
-const validViews=['overview','pace','mix','detail','model','data'];
+const validViews=['overview','pace','mix','detail','model','data','workflow'];
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(v,d=0)=>v===null?'N/A':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
 const number=(v,d=0)=>v===null?'N/A':new Intl.NumberFormat('en-US',{maximumFractionDigits:d}).format(v);
@@ -21,6 +22,7 @@ let state=readState();
 const emailActions=createEmailActions({getContext:()=>({data,state}),navigate});
 const followUpActions=createFollowUpActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
 const aiActions=createAiActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders});
+const workflowActions=createWorkflowActions({getHeaders:emailActions.getHeaders});
 const policyActions=createPolicyActions({getContext:()=>({data,state}),getHeaders:emailActions.getHeaders,setPolicy:(id,price,{resetAssumptions=false}={})=>{
   const f=data.flights.find(f=>f.id===id);if(!f)return;
   const p=policies.get(id)||{};
@@ -42,6 +44,7 @@ function navigate(changes,{replace=false,focusId=null,preserveFilters=false}={})
 function focusHeading(){const title=root.querySelector('h1');if(title){title.tabIndex=-1;title.focus({preventScroll:true});}}
 function breadcrumbs(){
   if(state.view==='overview')return '';
+  if(state.view==='workflow')return '<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span><span>Workflow</span></div>';
   const back=state.view==='detail'?(state.back==='mix'?'mix':'pace'):null;
   return `<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span>${back?`<button data-action="${back}">${back==='mix'?'Fare & channel mix':'Booking pace'}</button><span>›</span>`:''}<span>${state.view==='detail'?e(state.flight):({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data'}[state.view])}</span>${state.route!=='all'?`<span>· ${e(state.route)}</span>`:''}</div>`;
 }
@@ -172,13 +175,14 @@ function render({preserveFilters=false}={}){
   document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===(state.view==='detail'?state.back:state.view);b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
   try{
     checkContext(data,state);
-    setView(({overview:renderOverview,pace:renderPace,mix:renderMix,detail:renderDetail,model:renderModel,data:renderData}[state.view])(),preserveFilters);
+    setView(({overview:renderOverview,pace:renderPace,mix:renderMix,detail:renderDetail,model:renderModel,data:renderData,workflow:()=>heading('Inventory review workflow','Follow a request from Mint to n8n and back.','WORKFLOW / CLASSROOM')+workflowActions.panel()}[state.view])(),preserveFilters);
     document.title=(state.view==='overview'?'Overview':state.view==='detail'?state.flight:({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data'}[state.view]))+' · JetBlue Mint Revenue Lab';
     if(state.view==='detail'&&document.querySelector('#scenario-form')){
       runScenario();root.insertAdjacentHTML('beforeend',policyActions.panel());policyActions.mount();
     }
     if(state.view==='overview'&&cohort(data,state).length){root.insertAdjacentHTML('beforeend',aiActions.panel());aiActions.mount();}
     if(['overview','detail'].includes(state.view)){root.insertAdjacentHTML('beforeend',followUpActions.panel());followUpActions.mount();}
+    if(state.view==='workflow'){document.title='Workflow · JetBlue Mint Revenue Lab';workflowActions.mount();}
   }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.')+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
 }
 function runScenario(){
