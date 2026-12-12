@@ -69,3 +69,11 @@ main{max-width:1368px;padding:38px 36px 28px}.page-heading{margin-bottom:28px}.e
 
 
 .ai-explain{display:flow-root}.ai-scope{font-size:.9rem;color:var(--muted,#465b71);margin:.5rem 0}.ai-explain h3{margin-top:.5rem}
+
+.page-intro{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:4px;padding:24px 28px;margin:0 0 28px}
+.page-intro h2{font-size:20px;line-height:1.4;margin-bottom:12px}
+.page-intro p{max-width:100ch;font-size:15px;line-height:1.7;color:#343b4b}
+.page-intro p+p{margin-top:12px}
+.page-intro strong{color:var(--navy);font-weight:600}
+.page-intro .page-intro-note{font-size:13px;color:#54545d}
+@media(max-width:760px){.page-intro{padding:20px;margin-bottom:24px}.page-intro h2{font-size:19px}.page-intro p{font-size:14px}.page-intro .page-intro-note{font-size:12px}}

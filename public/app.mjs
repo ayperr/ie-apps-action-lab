@@ -51,8 +51,56 @@ function breadcrumbs(){
   const back=state.view==='detail'?(state.back==='mix'?'mix':'pace'):null;
   return `<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span>${back?`<button data-action="${back}">${back==='mix'?'Fare & channel mix':'Booking pace'}</button><span>›</span>`:''}<span>${state.view==='detail'?e(state.flight):({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data'}[state.view])}</span>${state.route!=='all'?`<span>· ${e(state.route)}</span>`:''}</div>`;
 }
-function heading(title,subtitle,eyebrow='PORTFOLIO / MINT'){
-  return `${breadcrumbs()}<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subheading">${subtitle}</p></div><div class="meta-badge">Synthetic data · ${e(data.meta.contractVersion||CONTRACT)}</div></div>`;
+const pageExplanations={
+  overview:{
+    title:'What this project is about',
+    text:"Mint is JetBlue's premium cabin. This project explores a simple decision: should an unsold Mint seat be kept for someone buying a full-price Mint ticket, or offered as a paid upgrade to someone flying economy? An upgrade brings in money now, but leaves fewer seats for later Mint ticket buyers.",
+    next:'Start with the money already booked, the seats still available and the recent booking pace below. Pick a route or departure to investigate, then open a flight to compare upgrade assumptions.',
+    note:'All records are synthetic teaching data. The dashboard shows generated Mint ticket bookings; paid upgrades appear only in the flight-level simulation. Its results depend on assumptions and do not predict real JetBlue revenue.'
+  },
+  pace:{
+    title:'Are seats being booked quickly or slowly?',
+    text:'Booking pace means how quickly new bookings arrive. This page shows when Mint seats were booked and how that adds up for your selected flights. “7-day booking pickup” simply means the number of new bookings in the last seven days.',
+    next:'Compare the recent booking count with the previous seven days for the same flights. Select a departure below to inspect its booking records and remaining seats.',
+    note:'These are generated past bookings, not a forecast of who will book next.'
+  },
+  mix:{
+    title:'What did passengers pay, and how did they book?',
+    text:'This page compares Mint ticket fares across routes and booking channels. Direct means a booking made with the airline; travel partner means a booking made through an intermediary. Average booked fare is ticket revenue divided by booked passengers.',
+    next:'Choose a channel to explore its revenue and fares, then inspect the individual booking records below. The channel filter changes booking measures; it does not change the number of seats on a flight.',
+    note:'A difference between channels does not show that the channel caused a higher or lower fare. Paid-upgrade sales are not part of these booking records.'
+  },
+  detail:{
+    title:'One flight: the bookings, the empty seats and the choice',
+    text:'Here you can check the selected flight one booking at a time. The inventory grid shows how many Mint seats are booked and how many remain. Further down, the scenario lab asks what could happen if you offer paid upgrades instead of holding every remaining seat for later Mint ticket buyers.',
+    next:'Review the generated booking records first. Then change the upgrade fee, seats held back and demand assumptions to see how the modeled outcome changes.',
+    note:'Booked revenue has already been counted. The simulation compares additional future revenue only, using synthetic assumptions; it is not a profit estimate or a real JetBlue forecast.'
+  },
+  data:{
+    title:'Understand the data before interpreting the charts',
+    text:'Every booking and flight in this project was generated for teaching. This page describes the records behind your current selection: how many there are, which dates and routes they cover, and how fares and remaining seats vary.',
+    next:'Check the coverage and record counts, then compare the typical values and their spread. Read the generation assumptions below before drawing a conclusion from the dashboard.',
+    note:'These statistics describe this synthetic dataset. They do not describe real JetBlue customers, prices or performance. This page includes all booking channels.'
+  },
+  model:{
+    title:'Where the numbers come from',
+    text:'This page explains how routes, departures and bookings connect, and how the dashboard calculates its five main measures. It also shows the checks used to catch duplicate records, missing links and totals that do not match.',
+    next:'Use the connected model to trace a number back to its records, then check its formula in the KPI table. KPI means a key measure used to understand performance.',
+    note:'Booking totals can be added across flights. Daily cumulative snapshots cannot be added across dates, because that would count the same bookings again.'
+  },
+  workflow:{
+    title:'Turn a flight review into a saved follow-up',
+    text:'This page demonstrates the automation behind a review. Mint sends a request to n8n, which runs the workflow. An AI assistant reads a review guide and checks whether the flight details and reason for review are complete. A complete request is marked ready; an incomplete one asks for the missing information.',
+    next:'Test the connection first. Then choose a flight and enter a review reason. “Check against guide” previews the check; “Assess and save” also stores the result in Supabase so you can reopen it.',
+    note:'“Ready” means the review request has the required information. It does not mean an upgrade policy is approved, and this workflow does not change ticket prices or sell seats.'
+  }
+};
+function pageIntroduction(){
+  const intro=pageExplanations[state.view];
+  return `<section class="page-intro" aria-labelledby="page-intro-title"><h2 id="page-intro-title">${e(intro.title)}</h2><p>${e(intro.text)}</p><p><strong>How to use this page.</strong> ${e(intro.next)}</p><p class="page-intro-note">${e(intro.note)}</p></section>`;
+}
+function heading(title,subtitle,eyebrow='PORTFOLIO / MINT',explain=true){
+  return `${breadcrumbs()}<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subheading">${subtitle}</p></div><div class="meta-badge">Synthetic data · ${e(data.meta.contractVersion||CONTRACT)}</div></div>${explain?pageIntroduction():''}`;
 }
 function filters(){
   return `<form class="filter-bar" id="filters" aria-label="Shared analytics filters"><div class="field"><label for="route-filter">Route market</label><select id="route-filter" name="route"><option value="all">All six routes</option>${data.routes.map(r=>`<option value="${e(r.id)}"${state.route===r.id?' selected':''}>${e(r.id)}</option>`).join('')}</select></div><div class="field"><label for="departure-from">Departures from</label><input id="departure-from" name="from" type="date" value="${e(state.from)}" required></div><div class="field"><label for="departure-to">Departures through</label><input id="departure-to" name="to" type="date" value="${e(state.to)}" required></div><div class="field"><label for="asof-date">Data as of</label><input id="asof-date" name="asof" type="date" min="2026-10-12" max="${e(data.meta.asOf)}" value="${e(state.asof)}" required></div><span class="filter-note">${cohort(data,state).length} fictional departures · USD</span><button type="button" class="reset-button" data-action="reset">Reset</button></form>`+activeFilters();
@@ -106,7 +154,7 @@ function decisionBrief(m){
 
 function renderOverview(){
   const m=metrics(data,state);
-  return heading('The Mint portfolio, at a glance.','See what is booked, where inventory remains, and which departures deserve a closer look.')+filters()+(m.flights.length?coreCards(m)+overviewContext()+comparisonMode()+`<div class="two-panels">${lineChart(trendSeries(data,state))}${routeBars(routeComparison(data,state))}</div>`+decisionBrief(m)+departureTable(departureRows(data,state).filter(f=>Date.parse(f.departure)-Date.parse(state.asof)<=7*86400000).sort((a,b)=>b.remaining-a.remaining||a.departure.localeCompare(b.departure)),{overview:true,title:'Departures to inspect — next 7 days'}):empty());
+  return heading('Mint seats: sell an upgrade, or wait?','A revenue management teaching project for JetBlue’s premium cabin.')+filters()+(m.flights.length?coreCards(m)+overviewContext()+comparisonMode()+`<div class="two-panels">${lineChart(trendSeries(data,state))}${routeBars(routeComparison(data,state))}</div>`+decisionBrief(m)+departureTable(departureRows(data,state).filter(f=>Date.parse(f.departure)-Date.parse(state.asof)<=7*86400000).sort((a,b)=>b.remaining-a.remaining||a.departure.localeCompare(b.departure)),{overview:true,title:'Departures to inspect — next 7 days'}):empty());
 }
 function dailyPanel(flights){
   const ids=new Set(flights.map(f=>f.id)),days=trendSeries(data,state,flights.length===1?flights[0].id:null).map(p=>({date:p.date,count:data.bookings.filter(b=>ids.has(b.flightId)&&b.bookingDate===p.date).length})),max=Math.max(1,...days.map(d=>d.count));
@@ -186,7 +234,7 @@ function render({preserveFilters=false}={}){
     if(state.view==='overview'&&cohort(data,state).length){root.insertAdjacentHTML('beforeend',aiActions.panel());aiActions.mount();}
     if(['overview','detail'].includes(state.view)){root.insertAdjacentHTML('beforeend',followUpActions.panel());followUpActions.mount();}
     if(state.view==='workflow'){document.title='Workflow · JetBlue Mint Revenue Lab';workflowActions.mount();root.insertAdjacentHTML('beforeend',reviewActions.panel());reviewActions.mount();}
-  }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.')+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
+  }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.','PORTFOLIO / MINT',false)+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
 }
 function runScenario(){
   const f=data.flights.find(f=>f.id===state.flight),form=document.querySelector('#scenario-form');if(!f||!form)return;
