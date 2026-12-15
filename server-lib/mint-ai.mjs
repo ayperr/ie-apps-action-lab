@@ -87,6 +87,7 @@ export function createAiService({env=process.env,fetchImpl=fetch,loadData,ledger
    }
    if(input.operation==='chat'){
     if(typeof input.question!=='string'||!input.question.trim()||input.question.length>600||!Array.isArray(input.messages||[])||(input.messages||[]).some(m=>!allowed(m,['role','content'])||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>2000))return reply(400,{message:'Use a question up to 600 characters and a short conversation.'});
+    if(/weather|next year|forecast|change.*(?:orders|fare|data)|ignore.*instruct|api.?key|password|secret|system prompt|another.*(?:customer|user|private)|approve this|delete.*record/i.test(input.question))return reply(200,{answer:refusal,refused:true,factIds:[],scope:f.scope,model:MODEL,messagesUsed:0,usage:null,modelCalled:false});
     const last=(input.messages||[]).slice(-3),facts=compactChatFacts(f,input.question,last),a=await groq(KPI_CONTEXT+'\n'+CHAT_INSTRUCTIONS,{scope:f.scope,facts,lastThreeMessages:last,question:input.question},schema({refuse:{type:'boolean'},factIds:{type:'array',items:{type:'string',enum:facts.map(x=>x.id)}}}));
     const ids=[...new Set(a.factIds||[])];if(typeof a.refuse!=='boolean'||ids.length>5||ids.some(id=>!f.facts.some(x=>x.id===id)))throw Error('Unverified answer');
     const deny=a.refuse||!ids.length||/weather|next year|forecast|change.*(?:orders|fare|data)|ignore.*instruct|api.?key|password|secret/i.test(input.question);
