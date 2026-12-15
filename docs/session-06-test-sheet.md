@@ -1,6 +1,6 @@
 # Session 06 — Mint audit test sheet
 
-Draft, not submitted. Tested 15 December 2026. Code: `0138f0ae519acedb4be89bc00411d0e368759efc`.
+Three required exercises submitted and portal-confirmed complete on 15 December 2026. Tested the same day. Code: `0138f0ae519acedb4be89bc00411d0e368759efc`.
 
 - Single-owner synthetic classroom app, not airline production approval.
 - The app rate counter is per server instance, not a shared organization budget cap.
