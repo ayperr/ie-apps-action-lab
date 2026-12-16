@@ -24,9 +24,14 @@ export function validateDataset(data){
   return [...new Set(errors)];
 }
 export function cohort(data,state){return data.flights.filter(f=>(state.route==='all'||f.routeId===state.route)&&f.departure>=state.from&&f.departure<=state.to);}
+function calendarDate(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const parsed=new Date(value+'T00:00:00Z');
+  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+}
 export function checkContext(data,state){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(state.asof)||state.asof<'2026-10-12'||state.asof>data.meta.asOf)throw new Error('Choose an as-of date from 12 Oct to 10 Nov 2026.');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(state.from)||!/^\d{4}-\d{2}-\d{2}$/.test(state.to)||state.from>state.to)throw new Error('Choose a valid departure range with the start before the end.');
+  if(!calendarDate(state.asof)||state.asof<'2026-10-12'||state.asof>data.meta.asOf)throw new Error('Choose a valid calendar as-of date from 12 Oct to 10 Nov 2026.');
+  if(!calendarDate(state.from)||!calendarDate(state.to)||state.from>state.to)throw new Error('Choose valid calendar departure dates with the start before the end.');
   if(state.route!=='all'&&!data.routes.some(r=>r.id===state.route))throw new Error('Unknown route filter. Reset the filters to continue.');
   if(!['all','Direct','Travel partner'].includes(state.channel))throw new Error('Unknown booking channel.');
 }

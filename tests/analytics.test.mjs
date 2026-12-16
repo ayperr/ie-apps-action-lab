@@ -1,9 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DEFAULTS,metrics,validateDataset,trendSeries,routeComparison} from '../public/analytics.mjs';
+import {DEFAULTS,metrics,validateDataset,trendSeries,routeComparison,checkContext} from '../public/analytics.mjs';
 import {createWorlds,evaluate,replay} from '../public/model.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('./fixtures/foundation.json',import.meta.url)));
+test('deep-link filters reject impossible calendar dates instead of silently rolling them forward',()=>{
+  for(const [field,value] of [['from','2026-11-31'],['to','2026-02-29'],['asof','2026-10-32'],['from','2026-13-01']]){
+    assert.throws(()=>checkContext(data,{...DEFAULTS,[field]:value}),/valid calendar/);
+  }
+  assert.doesNotThrow(()=>checkContext(data,{...DEFAULTS,from:'2026-11-30',to:'2026-12-04'}));
+  assert.doesNotThrow(()=>checkContext(data,{...DEFAULTS,from:'2028-02-29',to:'2028-03-01'}));
+});
 test('frozen default KPIs and independent snapshot balances match',()=>{
   assert.deepEqual(validateDataset(data),[]);const m=metrics(data,DEFAULTS);
   assert.equal(m.revenue,777930);assert.equal(m.average,2074.48);assert.equal(m.utilization,48.828125);

@@ -4,8 +4,8 @@
   "coreEvidenceDate": "2026-12-15",
   "applicationCommit": "d67029ba04964297350735a19d147c1514013cf8",
   "unitTests": {
-    "passed": 89,
-    "total": 89
+    "passed": 90,
+    "total": 90
   },
   "sourceAfterAudit": {
     "bookings": 375,
