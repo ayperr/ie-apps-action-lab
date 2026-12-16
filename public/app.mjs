@@ -7,11 +7,13 @@ import {createAiActions} from './ai-actions.mjs';
 import {dataProfile} from './data-profile.mjs';
 import {createWorkflowActions} from './workflow-actions.mjs';
 import {createReviewActions} from './review-actions.mjs';
+import {seatInventory,seatOutlook,seatDetails,seatMapPanel} from './seat-map.mjs';
 
 const root=document.querySelector('#view'),message=document.querySelector('#global-message');
 let data=null,loadTime=null,loading=false;
 const policies=new Map();
-const validViews=['overview','pace','mix','detail','model','data','workflow'];
+const validViews=['overview','pace','mix','detail','model','data','workflow','seats'];
+let seatScenario=null;
 const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(v,d=0)=>v===null?'N/A':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
 const number=(v,d=0)=>v===null?'N/A':new Intl.NumberFormat('en-US',{maximumFractionDigits:d}).format(v);
@@ -49,9 +51,15 @@ function breadcrumbs(){
   if(state.view==='overview')return '';
   if(state.view==='workflow')return '<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span><span>Workflow</span></div>';
   const back=state.view==='detail'?(state.back==='mix'?'mix':'pace'):null;
-  return `<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span>${back?`<button data-action="${back}">${back==='mix'?'Fare & channel mix':'Booking pace'}</button><span>›</span>`:''}<span>${state.view==='detail'?e(state.flight):({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data'}[state.view])}</span>${state.route!=='all'?`<span>· ${e(state.route)}</span>`:''}</div>`;
+  return `<div class="breadcrumbs"><button data-action="overview">Overview</button><span>›</span>${back?`<button data-action="${back}">${back==='mix'?'Fare & channel mix':'Booking pace'}</button><span>›</span>`:''}<span>${state.view==='detail'?e(state.flight):({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data',seats:'Seat map'}[state.view])}</span>${state.route!=='all'?`<span>· ${e(state.route)}</span>`:''}</div>`;
 }
 const pageExplanations={
+  seats:{
+    title:'See the seats behind the totals',
+    text:'Choose a route and a departure date, then explore its illustrative Mint cabin. A dark seat has a generated booking at the selected observation date; an outlined seat is still available. Each booking is assigned to one fixed illustrative seat.',
+    next:'Select a flight, then hover, focus or tap a seat. Change “Data as of” to inspect an earlier status. At the 10 Nov cutoff, use the scenario controls to explore how many available seats might sell as Mint tickets or upgrades.',
+    note:'Seat labels and assignments are synthetic additions to the booking data, not real JetBlue seat records. The outlook shares modeled sales equally across available seats; it does not predict passenger preferences or the day a particular seat will book.'
+  },
   overview:{
     title:'What this project is about',
     text:"Mint is JetBlue's premium cabin. This project explores a simple decision: should an unsold Mint seat be kept for someone buying a full-price Mint ticket, or offered as a paid upgrade to someone flying economy? An upgrade brings in money now, but leaves fewer seats for later Mint ticket buyers.",
@@ -72,7 +80,7 @@ const pageExplanations={
   },
   detail:{
     title:'One flight: the bookings, the empty seats and the choice',
-    text:'Here you can check the selected flight one booking at a time. The inventory grid shows how many Mint seats are booked and how many remain. Further down, the scenario lab asks what could happen if you offer paid upgrades instead of holding every remaining seat for later Mint ticket buyers.',
+    text:'Here you can check the selected flight one booking at a time. The interactive seat map assigns generated bookings to illustrative seats and shows their status at your selected date. Further down, the scenario lab asks what could happen if you offer paid upgrades instead of holding every remaining seat for later Mint ticket buyers.',
     next:'Review the generated booking records first. Then change the upgrade fee, seats held back and demand assumptions to see how the modeled outcome changes.',
     note:'Booked revenue has already been counted. The simulation compares additional future revenue only, using synthetic assumptions; it is not a profit estimate or a real JetBlue forecast.'
   },
@@ -182,15 +190,26 @@ function renderMix(){
   const m=metrics(data,state,{channel:state.channel}),rows=data.routes.filter(r=>state.route==='all'||state.route===r.id).map(r=>({...r,...metrics(data,{...state,route:r.id},{channel:state.channel})})).filter(r=>r.flights.length).sort((a,b)=>(b.average||0)-(a.average||0));
   return heading('Look inside the fare mix.','Compare booked fares and channels, then trace an aggregate back to an individual booking.','DIAGNOSTIC / FARE & CHANNEL MIX')+filters()+(m.flights.length?`<div class="diagnostic-toolbar"><label for="channel-filter">Booking channel</label><select id="channel-filter"><option value="all">All channels</option>${['Direct','Travel partner'].map(s=>`<option${state.channel===s?' selected':''}>${e(s)}</option>`).join('')}</select><span class="data-description">Local to booking measures · shared departure filters preserved</span></div><section class="metrics">${metricCard('Booked Mint revenue',money(m.revenue),'Selected channel · cumulative through '+shortDate(state.asof))}${metricCard('Average booked fare',money(m.average,2),`${number(m.booked)} booked passengers · weighted average`)}${metricCard('Booked passengers',number(m.booked),'Supporting denominator · selected channel')}${metricCard('7-day booking pickup',number(m.pickup),'Selected channel · '+shortDate(addDays(state.asof,-6))+'–'+shortDate(state.asof))}</section><div class="two-panels">${routeBars(rows,{kind:'average',title:'How do booked fares compare?',subtitle:'Average booked Mint fare by route · USD / passenger'})}${channelPanel()}</div>${mixAnnotation()}${bookingTable(m.bookings)}`:empty());
 }
-function inventoryGrid(f,m){
-  let cells='';for(let i=0;i<f.mintCapacity;i++){if(i%4===2)cells+='<span class="seat-aisle" aria-hidden="true"></span>';cells+=`<span class="seat${i<m.bookedAll?' booked':''}">${i+1}</span>`;}
-  return `<section class="panel"><h2>Mint inventory</h2><p class="panel-subtitle">Illustrative ${f.mintCapacity}-seat grid · all channels</p><div class="seat-layout" aria-label="${m.bookedAll} booked of ${f.mintCapacity} modeled Mint seats">${cells}</div><div class="seat-map-legend"><span><i></i>Booked</span><span><i class="free"></i>Remaining</span></div><p class="panel-footnote">Marks represent counts, not actual seat assignments or aircraft layouts.</p><dl class="detail-info"><div><dt>Departure</dt><dd>${fullDate(f.departure)}</dd></div><div><dt>Local time</dt><dd>${e(f.departureTime)}</dd></div><div><dt>Remaining</dt><dd>${m.remaining} seats</dd></div><div><dt>7-day pickup</dt><dd>${m.pickup} passengers</dd></div></dl></section>`;
+function inventoryGrid(f,m){return seatMapPanel(data,f,state.asof);}
+function renderSeats(){
+  const flights=cohort(data,state),f=flights.find(f=>f.id===state.flight)||(!state.flight?flights[0]:null);
+  const top=heading('Explore the Mint cabin','A flight-by-flight view of synthetic bookings and scenario outcomes.','DEPARTURE / SEAT MAP')+filters();
+  if(!flights.length)return top+empty();
+  const picker='<section class="panel seat-picker"><label for="seat-flight">Departure to inspect</label><select id="seat-flight"><option value="" disabled'+(!f?' selected':'')+'>Choose a departure</option>'+flights.map(row=>'<option value="'+e(row.id)+'"'+(row.id===f?.id?' selected':'')+'>'+e(row.routeId)+' · '+fullDate(row.departure)+' · '+e(row.departureTime)+' local · '+e(row.id)+'</option>').join('')+'</select><p class="panel-footnote">A route can have several departures. This map shows only the selected flight, across all booking channels.</p></section>';
+  if(!f)return top+picker+empty('Select a departure in this cohort','Your previous flight is outside the current route or dates. Choose a departure above.');
+  return top+picker+inventoryGrid(f)+simulationPanel(f)+'<p><button class="button" data-action="detail" data-flight="'+e(f.id)+'">Open this flight’s booking records →</button></p>';
+}
+function inspectSeat(id){
+  const panel=root.querySelector('[data-seat-flight]');if(!panel)return;
+  const f=data.flights.find(f=>f.id===panel.dataset.seatFlight),seat=seatInventory(data,f,state.asof).find(s=>s.id===id);if(!seat)return;
+  panel.querySelectorAll('[data-seat]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.seat===id)));
+  panel.querySelector('#seat-inspector').innerHTML=seatDetails(seat,f,state.asof,seatScenario);
 }
 function simulationPanel(f){
   if(state.asof!==data.meta.asOf)return `<section class="panel simulation"><h2>Seat-policy scenario lab</h2><p class="panel-subtitle">Scenario assumptions are defined for the 10 Nov inventory snapshot. Select 10 Nov 2026 to use the lab.</p></section>`;
   const remaining=f.mintCapacity-f.mintBooked;
   const p=policies.get(f.id)||{price:450,protect:Math.min(3,remaining),cannibalization:.15,demand:1};policies.set(f.id,p);
-  return `<section class="panel simulation"><div class="panel-header"><div><div class="eyebrow">SCENARIO EXTENSION / SYNTHETIC ASSUMPTIONS</div><h2>Sell the upgrade, or hold the seat?</h2><p class="panel-subtitle">Compare your offer with holding every remaining Mint seat for future full-fare requests.</p></div><span class="pill teal">240 paired scenarios</span></div><div class="notice warning">A teaching simulation, not a fitted JetBlue forecast. Results depend on the assumed demand, willingness to pay and customer switching. Existing booked revenue is common to both policies and excluded from the comparison.</div><form id="scenario-form" class="simulation-controls"><div><label for="upgrade-price">Upgrade fee · <output id="price-output">${money(p.price)}</output></label><input id="upgrade-price" name="price" type="range" min="250" max="1200" step="50" value="${p.price}"></div><div><label for="protected-seats">Protect for full fare · <output id="protect-output">${p.protect} seats</output></label><input id="protected-seats" name="protect" type="range" min="0" max="${remaining}" step="1" value="${p.protect}"></div><div><label for="demand-level">Assumed future demand</label><select id="demand-level" name="demand">${[[.6,'Low · 0.6×'],[1,'Base · 1.0×'],[1.4,'High · 1.4×']].map(([v,l])=>`<option value="${v}"${p.demand===v?' selected':''}>${l}</option>`).join('')}</select></div><div><label for="switching-rate">Potential full-fare switching · <output id="switch-output">${Math.round(p.cannibalization*100)}%</output></label><input id="switching-rate" name="cannibalization" type="range" min="0" max="40" step="5" value="${p.cannibalization*100}"></div></form><div id="scenario-results" aria-live="polite"></div><details><summary>See the assumptions and revenue accounting</summary><ul><li>One upgrade offer happens now, followed by modeled full-fare demand. This is a one-stage policy comparison, not a dynamic airline optimizer.</li><li>Assumed full Mint ticket: ${money(f.fullFare)}. Assumed economy fare: ${money(f.economyFare)}. Remaining inventory: ${remaining} seats.</li><li>Existing economy customers contribute only the upgrade fee. If a potential new full-fare customer switches to economy plus an upgrade, the scenario counts that new economy fare and the upgrade instead of a full Mint ticket.</li><li>Protected seats are held for later full-fare requests. They can remain empty if those requests do not arrive.</li><li>Every policy uses the same seeded future-demand draws. No operating costs, cancellations, refunds or loyalty value are modeled.</li><li>The 10th–90th percentile range describes modeled outcome differences. It is not a confidence interval or evidence of real revenue uplift.</li></ul></details></section>`;
+  return `<section class="panel simulation"><div class="panel-header"><div><div class="eyebrow">SCENARIO EXTENSION / SYNTHETIC ASSUMPTIONS</div><h2>Sell the upgrade, or hold the seat?</h2><p class="panel-subtitle">Compare your offer with holding every remaining Mint seat for future full-fare requests.</p></div><span class="pill teal">240 paired scenarios</span></div><div class="notice warning">A teaching simulation, not a fitted JetBlue forecast. Results depend on the assumed demand, willingness to pay and customer switching. Existing booked revenue is common to both policies and excluded from the comparison.</div><form id="scenario-form" data-flight="${e(f.id)}" class="simulation-controls"><div><label for="upgrade-price">Upgrade fee · <output id="price-output">${money(p.price)}</output></label><input id="upgrade-price" name="price" type="range" min="250" max="1200" step="50" value="${p.price}"></div><div><label for="protected-seats">Protect for full fare · <output id="protect-output">${p.protect} seats</output></label><input id="protected-seats" name="protect" type="range" min="0" max="${remaining}" step="1" value="${p.protect}"></div><div><label for="demand-level">Assumed future demand</label><select id="demand-level" name="demand">${[[.6,'Low · 0.6×'],[1,'Base · 1.0×'],[1.4,'High · 1.4×']].map(([v,l])=>`<option value="${v}"${p.demand===v?' selected':''}>${l}</option>`).join('')}</select></div><div><label for="switching-rate">Potential full-fare switching · <output id="switch-output">${Math.round(p.cannibalization*100)}%</output></label><input id="switching-rate" name="cannibalization" type="range" min="0" max="40" step="5" value="${p.cannibalization*100}"></div></form><div id="scenario-results" aria-live="polite"></div><details><summary>See the assumptions and revenue accounting</summary><ul><li>One upgrade offer happens now, followed by modeled full-fare demand. This is a one-stage policy comparison, not a dynamic airline optimizer.</li><li>Assumed full Mint ticket: ${money(f.fullFare)}. Assumed economy fare: ${money(f.economyFare)}. Remaining inventory: ${remaining} seats.</li><li>Existing economy customers contribute only the upgrade fee. If a potential new full-fare customer switches to economy plus an upgrade, the scenario counts that new economy fare and the upgrade instead of a full Mint ticket.</li><li>Protected seats are held for later full-fare requests. They can remain empty if those requests do not arrive.</li><li>Every policy uses the same seeded future-demand draws. No operating costs, cancellations, refunds or loyalty value are modeled.</li><li>The 10th–90th percentile range describes modeled outcome differences. It is not a confidence interval or evidence of real revenue uplift.</li></ul></details></section>`;
 }
 function renderDetail(){
   const f=cohort(data,state).find(f=>f.id===state.flight);
@@ -225,11 +244,12 @@ function render({preserveFilters=false}={}){
   if(!data)return;
   document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===(state.view==='detail'?state.back:state.view);b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
   try{
-    checkContext(data,state);
-    setView(({overview:renderOverview,pace:renderPace,mix:renderMix,detail:renderDetail,model:renderModel,data:renderData,workflow:()=>heading('Inventory review workflow','Follow a request from Mint to n8n and back.','WORKFLOW / CLASSROOM')+workflowActions.panel()}[state.view])(),preserveFilters);
-    document.title=(state.view==='overview'?'Overview':state.view==='detail'?state.flight:({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data'}[state.view]))+' · JetBlue Mint Revenue Lab';
+    checkContext(data,state);seatScenario=null;
+    setView(({overview:renderOverview,pace:renderPace,mix:renderMix,detail:renderDetail,seats:renderSeats,model:renderModel,data:renderData,workflow:()=>heading('Inventory review workflow','Follow a request from Mint to n8n and back.','WORKFLOW / CLASSROOM')+workflowActions.panel()}[state.view])(),preserveFilters);
+    document.title=(state.view==='overview'?'Overview':state.view==='detail'?state.flight:({pace:'Booking pace',mix:'Fare & channel mix',model:'Data & model',data:'About the data',seats:'Seat map'}[state.view]))+' · JetBlue Mint Revenue Lab';
+    if(document.querySelector('#scenario-form'))runScenario();
     if(state.view==='detail'&&document.querySelector('#scenario-form')){
-      runScenario();root.insertAdjacentHTML('beforeend',policyActions.panel());policyActions.mount();
+      root.insertAdjacentHTML('beforeend',policyActions.panel());policyActions.mount();
     }
     if(state.view==='overview'&&cohort(data,state).length){root.insertAdjacentHTML('beforeend',aiActions.panel());aiActions.mount();}
     if(['overview','detail'].includes(state.view)){root.insertAdjacentHTML('beforeend',followUpActions.panel());followUpActions.mount();}
@@ -237,14 +257,16 @@ function render({preserveFilters=false}={}){
   }catch(error){root.innerHTML=heading('Check the selected context','The model has stopped instead of showing incomplete or misleading values.','PORTFOLIO / MINT',false)+`<div class="notice error" role="alert">${e(error.message)}</div>`+empty('Choose a supported set of filters','Use Reset to return to the validated default portfolio.');}
 }
 function runScenario(){
-  const f=data.flights.find(f=>f.id===state.flight),form=document.querySelector('#scenario-form');if(!f||!form)return;
+  const form=document.querySelector('#scenario-form'),f=data.flights.find(f=>f.id===form?.dataset.flight);if(!f||!form)return;
   const values=new FormData(form),p={price:Number(values.get('price')),protect:Number(values.get('protect')),cannibalization:Number(values.get('cannibalization'))/100,demand:Number(values.get('demand'))};policies.set(f.id,p);
   document.querySelector('#price-output').value=money(p.price);document.querySelector('#protect-output').value=p.protect+' seats';document.querySelector('#switch-output').value=Math.round(p.cannibalization*100)+'%';
   const worlds=createWorlds(f,240,p.demand,SEED),r=evaluate(f,worlds,p),target=document.querySelector('#scenario-results');
+  seatScenario=seatOutlook(f,r);const selected=root.querySelector('[data-seat][aria-pressed="true"]');if(selected)inspectSeat(selected.dataset.seat);
   target.innerHTML=`<div class="scenario-results"><div class="scenario-stat"><small>Expected future revenue difference</small><strong class="${r.delta<0?'negative':'delta'}">${r.delta>=0?'+':''}${money(r.delta)}</strong><p class="scenario-explain">Your policy minus holding all remaining seats</p></div><div class="scenario-stat"><small>Modeled outcome range · 10th–90th percentile</small><strong>${money(r.p10)} to ${money(r.p90)}</strong><p class="scenario-explain">Paired scenario differences · uncertainty matters</p></div><div class="scenario-stat"><small>Scenarios where your policy earns more</small><strong>${number(r.winRate*100,1)}%</strong><p class="scenario-explain">Ties are not counted as wins · ${worlds.length} scenarios</p></div></div><div class="summary-line"><span>Expected upgrades: <strong>${number(r.upgrades,1)}</strong></span><span>Expected empty Mint seats: <strong>${number(r.empty,1)}</strong></span><span>Rejected full-fare requests: <strong>${number(r.rejected,1)}</strong></span><span>Switched full-fare shoppers: <strong>${number(r.diverted,1)}</strong></span></div><p class="scenario-explain" style="margin:14px 0">Assumed future requests: ${number(f.futurePremiumMean*p.demand,1)} on average before the shared scenario shock. Modeled future revenue: ${money(r.revenue)} under your policy versus ${money(r.baselineRevenue)} under hold-all. This is revenue, not profit.</p>`;
 }
 function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 document.addEventListener('click',event=>{
+  const seat=event.target.closest('[data-seat]');if(seat){inspectSeat(seat.dataset.seat);return;}
   const nav=event.target.closest('[data-nav]');if(nav){navigate({view:nav.dataset.nav,flight:'',focus:'',booking:''});return;}
   const el=event.target.closest('[data-action]');if(!el)return;event.preventDefault();
   const action=el.dataset.action;
@@ -276,11 +298,14 @@ document.addEventListener('change',event=>{
     const changes=Object.fromEntries(new FormData(form)),candidate={...state,...changes};
     try{checkContext(data,candidate);navigate(changes,{preserveFilters:true});}catch(error){message.innerHTML=`<div class="notice error" role="alert">${e(error.message)} The previous valid view is retained.</div>`;}
   }
+  if(event.target.id==='seat-flight')navigate({flight:event.target.value},{focusId:'seat-flight'});
   if(event.target.id==='channel-filter')navigate({channel:event.target.value},{focusId:'channel-filter'});
   if(event.target.id==='comparison-mode')navigate({compare:event.target.value},{focusId:'comparison-mode'});
   if(event.target.id==='booking-sort')navigate({sort:event.target.value,page:'1'},{focusId:'booking-sort'});
   if(event.target.closest('#scenario-form'))runScenario();
 });
+document.addEventListener('pointerover',event=>{const seat=event.target.closest('[data-seat]');if(seat&&!seat.contains(event.relatedTarget))inspectSeat(seat.dataset.seat);});
+document.addEventListener('focusin',event=>{const seat=event.target.closest('[data-seat]');if(seat)inspectSeat(seat.dataset.seat);});
 document.addEventListener('input',event=>{if(event.target.closest('#scenario-form'))runScenario();});
 document.addEventListener('submit',event=>{if(event.target.id==='filters'||event.target.id==='scenario-form')event.preventDefault();
   if(event.target.id==='booking-search-form'){event.preventDefault();navigate({q:document.querySelector('#booking-search').value,page:'1'},{focusId:'booking-search'});}});
