@@ -2,7 +2,6 @@
   "date": "2026-12-16",
   "scope": "Single-owner synthetic classroom demo; not JetBlue operations or multi-tenant production approval",
   "coreEvidenceDate": "2026-12-15",
-  "applicationCommit": "d67029ba04964297350735a19d147c1514013cf8",
   "unitTests": {
     "passed": 90,
     "total": 90
@@ -206,5 +205,8 @@
       "observed": "Check against guide previews without saving; Assess and save is an explicit user action storing a completeness result. No model tool can change prices, send email or create tasks. Those separate app actions require their own preview/confirmation. An error never grants approval or confirms a save.",
       "date": "2026-12-16"
     }
-  ]
+  ],
+  "seatFeatureCommit": "d67029ba04964297350735a19d147c1514013cf8",
+  "dateValidationFixCommit": "593549b67b07d75aaa950777a4e1ce69515c4b5c",
+  "independentWebsiteReview": "website-check.html"
 }

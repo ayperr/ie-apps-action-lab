@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-16",
+  "performedBy": "Implementation agent, separate from independent reviewer",
+  "commit": "593549b67b07d75aaa950777a4e1ce69515c4b5c",
+  "deployment": "dpl_5Dm1ojAfZDangJTXUBqqV6z5Fm76",
+  "finding": "W1",
+  "status": "Fixed; independent source retest passed and implementation agent verified deployed UI",
+  "automatedTests": {
+    "passed": 90,
+    "total": 90
+  },
+  "liveChecks": [
+    {
+      "selection": "from=2026-11-31&to=2026-12-04",
+      "result": "Model stopped; valid-calendar-date error; Reset filters available; no cohort displayed"
+    },
+    {
+      "action": "Reset filters from invalid context",
+      "result": "Default overview restored: 48 departures, $777930 booked revenue, 393 remaining seats"
+    },
+    {
+      "selection": "from=2026-11-30&to=2026-12-04",
+      "result": "12 departures and 16 selectable seats for the first chosen departure"
+    }
+  ],
+  "limits": "Independent reviewer performed the original live browser review and the final five source-level date checks. Its resumed browser was unavailable, so the deployed error/Reset/valid-range checks above were performed by the implementation agent. No protected effect was exercised during this final review."
+}
